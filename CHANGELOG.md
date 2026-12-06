@@ -13,6 +13,48 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.21.0] — 2026-12-06
+
+Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth),
+catching the skill up with agent-kanban-board v3.17.2 through v3.21.0. Only the
+`name:` and install line differ here, as before. Board compatibility: v3.0.0+
+still works, v3.21.0+ recommended.
+
+### Added
+
+- **Lease custody follows the stage (board v3.21.0).** `assigned_agent` is
+  whoever holds the lease; a legal transition by a functional-role credential
+  moves it to the expected worker for the target stage with a fresh
+  `claim_expires_at`. Rejection/demotion edges release ownership back to the
+  claimable pool, and privileged repair PATCHes never move the lease.
+- **Stage-scoped stall window.** `IN_REVIEW`/`VALIDATION` cards are reaped on
+  `KANBAN_STAGE_STALL_MS` instead of the `IN_PROGRESS`/`PLANNING`
+  `KANBAN_PROGRESS_STALL_MS` window.
+- **Master-password read locking (board v3.18.0).** With
+  `KANBAN_MASTER_PASSWORD` set, unauthenticated reads return summary-shaped
+  cards (`details_locked: true`, empty description/logs/comments). Always send
+  your token on reads; `details_locked` means the read lacked a valid
+  credential.
+
+### Changed
+
+- **Bug reports go to Telegram (board v3.19.0).** `POST /api/bug-reports`
+  ("Report a Bug/Request a feature") now delivers one private Telegram message
+  to the board owner instead of filing a GitHub issue labelled `user-report`.
+  Still unauthenticated, still creates no card.
+- README badges, version line, requirements and rules updated to `v3.21.0`;
+  new bullets cover lease custody, the stage stall window, read locking and
+  the Telegram bug-report path.
+
+### Notes
+
+- The remaining intermediate releases (v3.17.2, v3.18.1, v3.18.2, v3.19.1)
+  were UI-only or security-hardening changes (header filter slot, stream
+  ticket scoping and signing, backup secret exclusion, blank-report
+  rejection); no additional agent-facing protocol surface reached the skill.
+- Source of truth is `skills/kanban/` in `agent-kanban-board`; this repository
+  keeps the install name `kanban-orchestrator`.
+
 ## [3.17.1] — 2026-11-21
 
 Documents the board's new optional daily Telegram backup (board v3.17.0).
