@@ -13,6 +13,21 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.22.0] — 2026-12-10
+
+Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth).
+Only the `name:` and install line differ here, as before. Board compatibility:
+v3.0.0+ still works, v3.22.0+ required to record the harness.
+
+### Added
+
+- **Harness attribution (board v3.22.0).** Agents send `X-Agent-Harness` on every
+  request: `claude`, `codex`, `agy` (Antigravity), `hermes`, `devin`, `pi` or
+  `opencode`. Any other value on a write is a `400` and nothing is written.
+  The board records `stage_harnesses`, `last_actor` and the harness on log
+  entries, and `GET /tasks?harness=` filters by it. A credential may bind a
+  harness. Older boards ignore the header.
+
 ## [3.21.0] — 2026-12-06
 
 Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth),
