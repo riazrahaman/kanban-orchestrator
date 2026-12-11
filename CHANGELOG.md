@@ -13,6 +13,17 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.22.1] — 2026-12-11
+
+Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth).
+
+### Fixed
+
+- Board v3.22.1 accepts an `X-Agent-Harness` header repeated with the same name;
+  differing or invalid values are still a `400`.
+- Board v3.22.1 records role and harness on comments. Comments do not change
+  `last_actor`.
+
 ## [3.22.0] — 2026-12-10
 
 Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth).

@@ -10,7 +10,7 @@ there is evidence — command output, test results, commit hashes.
 
 [![Release](https://img.shields.io/github/v/release/riazrahaman/kanban-orchestrator?label=release)](https://github.com/riazrahaman/kanban-orchestrator/releases/latest)
 [![License](https://img.shields.io/github/license/riazrahaman/kanban-orchestrator?color=blue)](LICENSE)
-[![Skill](https://img.shields.io/badge/skill-v3.22.0-5b8ff6)](SKILL.md)
+[![Skill](https://img.shields.io/badge/skill-v3.22.1-5b8ff6)](SKILL.md)
 [![Board](https://img.shields.io/badge/board-v3.22.0%2B-3fb950)](https://github.com/riazrahaman/agent-kanban-board)
 [![SkillPort](https://img.shields.io/badge/skillport-verified-7c3aed)](https://skills.syed-hasan.com/skills/riazrahaman/agentkanban)
 
@@ -42,7 +42,7 @@ agent identity holding its own role-bound credential.
 > header, every `?project=`, every role boundary — lives in [`SKILL.md`](SKILL.md); this
 > README is the human-facing overview.
 
-Version `v3.22.0` · MIT · Verified on [SkillPort](https://skills.syed-hasan.com/skills/riazrahaman/agentkanban)
+Version `v3.22.1` · MIT · Verified on [SkillPort](https://skills.syed-hasan.com/skills/riazrahaman/agentkanban)
 
 The board this skill drives is [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board), a local-first Kanban server for agent swarms. It is the single source of truth: stage transitions are role-gated and validated server-side.
 
@@ -146,7 +146,7 @@ Three fields are mandatory: `kanban_url`, `kanban_token`, `project_name`. The sk
 
 `.opencode/` holds tokens. Add it to `.gitignore` before writing the file, and never stage it.
 
-**Harness header (skill v3.22.0+):** every request carries `X-Agent-Harness` with one of these exact lowercase strings: `claude` (Claude Code), `codex` (Codex CLI), `agy` (Antigravity), `hermes`, `devin`, `pi`, `opencode`. On a write, any other value is a plain `400` listing the allowed values (`allowed_harnesses`) and nothing is written; it is not an auth failure. Reads ignore the header. The board records `stage_harnesses` (beside `stage_owners`), `last_actor: {agent_id, role, harness}`, and the role and harness on each log entry; `GET /tasks?project=X&harness=codex` filters by harness. A credential may bind `"harness": "codex"`, which then wins over the header (a conflict is audited as `harness_binding_mismatch`). Operators can replace the allowlist with `KANBAN_AGENT_HARNESSES`. Boards older than 3.22.0 ignore the header, so it is safe to send everywhere.
+**Harness header (skill v3.22.0+):** every request carries `X-Agent-Harness` with one of these exact lowercase strings: `claude` (Claude Code), `codex` (Codex CLI), `agy` (Antigravity), `hermes`, `devin`, `pi`, `opencode`. On a write, any other value is a plain `400` listing the allowed values (`allowed_harnesses`) and nothing is written; it is not an auth failure. Reads ignore the header. The board records `stage_harnesses` (beside `stage_owners`), `last_actor: {agent_id, role, harness}`, and the role and harness on each log entry and (v3.22.1+) each comment; a header repeated with the same name is accepted (v3.22.1+); `GET /tasks?project=X&harness=codex` filters by harness. A credential may bind `"harness": "codex"`, which then wins over the header (a conflict is audited as `harness_binding_mismatch`). Operators can replace the allowlist with `KANBAN_AGENT_HARNESSES`. Boards older than 3.22.0 ignore the header, so it is safe to send everywhere.
 
 **Credential-bound roles (MANDATORY as of skill v3.8.0):** every agent role (planner, builder, reviewer, tester/validator, releaser) requires its own token bound to that role in `KANBAN_PROJECT_TOKENS`; the orchestrator uses an explicit `admin` (or `runner`) credential. Roles are forced by the credential — a self-declared `X-Agent-Role` header that conflicts with the credential's bound role is ignored (the request is served with the credential's role) and the mismatch is audited (`role_binding_mismatch`). Legacy plain-string tokens keep current unbound behavior; migration is opt-in:
 
