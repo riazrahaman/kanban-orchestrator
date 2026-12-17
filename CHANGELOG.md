@@ -13,6 +13,30 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.25.1] — 2026-12-17
+
+Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth),
+covering board releases 3.23.3 to 3.25.1. Only the `name:` and install line
+differ here, as before. Board compatibility unchanged: v3.0.0+ works; v3.25.0+
+adds the stall deadline fields and warning event.
+
+### Added
+
+- **Progress Clock (mandatory).** A heartbeat is not progress: a card with no
+  claim, `PATCH` or log for the stall window (30 min by default) is reclaimed
+  even on a live lease. The holder logs at least every 10 minutes while working
+  or waiting. Documents `stall_deadline_at`, `stall_window_ms` and the
+  `stall_warning` event (board v3.25.0+).
+- **Board Re-check (mandatory).** Re-read the board at the start of every turn
+  and after every wait; re-claim a reaped card before continuing.
+
+### Changed
+
+- Awaiting a builder now includes logging a wait note every 10 minutes.
+- "Do not poll" is clarified: it covers external events, not the board re-check.
+- Any move into `READY` releases the owner and lease (board v3.24.0+); `DONE`
+  keeps its owner.
+
 ## [3.23.2] — 2026-12-17
 
 Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth).
