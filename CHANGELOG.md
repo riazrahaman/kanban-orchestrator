@@ -13,6 +13,21 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.23.2] — 2026-12-17
+
+Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth).
+Only the `name:` and install line differ here, as before. Board compatibility
+unchanged: v3.0.0+ works, v3.22.0+ to record the harness.
+
+### Changed
+
+- Version bump to 3.23.2 for the board's deploy-drift payload-handling patch
+  release (on the safety-net run an unknown `deploy_drift.status` or a health
+  body that is not a JSON object is an error annotation rather than a red run,
+  and every payload value is sanitised before the workflow uses it). The skill
+  text is otherwise unchanged: the `/api/health` `deploy_drift` shape and the
+  45 min grace window are the same.
+
 ## [3.23.1] — 2026-12-17
 
 Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth).
