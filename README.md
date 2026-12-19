@@ -10,7 +10,7 @@ there is evidence — command output, test results, commit hashes.
 
 [![Release](https://img.shields.io/github/v/release/riazrahaman/kanban-orchestrator?label=release)](https://github.com/riazrahaman/kanban-orchestrator/releases/latest)
 [![License](https://img.shields.io/github/license/riazrahaman/kanban-orchestrator?color=blue)](LICENSE)
-[![Skill](https://img.shields.io/badge/skill-v3.25.1-5b8ff6)](SKILL.md)
+[![Skill](https://img.shields.io/badge/skill-v3.27.0-5b8ff6)](SKILL.md)
 [![Board](https://img.shields.io/badge/board-v3.22.0%2B-3fb950)](https://github.com/riazrahaman/agent-kanban-board)
 [![SkillPort](https://img.shields.io/badge/skillport-verified-7c3aed)](https://skills.syed-hasan.com/skills/riazrahaman/agentkanban)
 
@@ -42,7 +42,7 @@ agent identity holding its own role-bound credential.
 > header, every `?project=`, every role boundary — lives in [`SKILL.md`](SKILL.md); this
 > README is the human-facing overview.
 
-Version `v3.25.1` · MIT · Verified on [SkillPort](https://skills.syed-hasan.com/skills/riazrahaman/agentkanban)
+Version `v3.27.0` · MIT · Verified on [SkillPort](https://skills.syed-hasan.com/skills/riazrahaman/agentkanban)
 
 The board this skill drives is [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board), a local-first Kanban server for agent swarms. It is the single source of truth: stage transitions are role-gated and validated server-side.
 
@@ -214,6 +214,7 @@ A Build → Review → Test cycle that repeats **3 times** halts and reports blo
 - **Lease custody follows the stage (v3.21.0):** `assigned_agent` is whoever holds the lease, and a legal transition by a functional-role credential moves it — the expected worker for the target stage inherits `assigned_agent` plus a fresh `claim_expires_at`. Rejection/demotion edges (e.g. `VALIDATION → IN_PROGRESS`) release ownership back to the claimable pool; privileged repair PATCHes do not move the lease, except that any move into `READY` always clears the owner and lease (board v3.24.0+). `DONE` keeps its owner for attribution.
 - **Progress clock (skill v3.25.0+):** a heartbeat renews the lease but is not progress. A card in `IN_PROGRESS`/`PLANNING` with no claim, `PATCH` or log for 30 minutes (default) returns to `READY` even on a live lease, so the holder logs at least every 10 minutes while working or waiting. Boards v3.25.0+ return `stall_deadline_at` and `stall_window_ms`, and send one `stall_warning` at 80% of the window.
 - **Board re-check (skill v3.25.0+):** re-read the board at the start of every turn and after every wait, and never report a card as in progress without having read it that turn.
+- **Wake on warning (skill v3.27.0+):** while holding a card across any wait (the owner, CI, a worker), run the board repo's `scripts/agent-watch.mjs` under a harness that wakes you when it exits; it exits with one line on `stall_warning`, `lease_warning` (boards v3.27.0+, at 80% of the lease window), `reclaimed` or a lost stream. Claim under the same agent id you log with (logs by another id do not renew the lease), and move a card that waits on the owner to `IN_REVIEW` or close it.
 - **Evidence or it didn't happen:** no stage transition without command output, test results or a commit hash.
 - **Always send your token on reads (v3.18.0+):** a board started with `KANBAN_MASTER_PASSWORD` returns summary-shaped cards (`details_locked: true`, empty description/logs/comments) to unauthenticated reads. A valid token still gets full cards; `details_locked` means your read lacked a valid credential — fix the token, don't treat the empties as real.
 - **Rate limiting & proxies (v3.2.1+):** the board rate-limits invalid authentication attempts (default 60/min) per client IP using Express's `req.ip`. Reverse proxy setups should configure `KANBAN_TRUST_PROXY` to ensure accurate client IP isolation. If `429 Too Many Requests` is encountered, respect the `Retry-After` header before retrying.

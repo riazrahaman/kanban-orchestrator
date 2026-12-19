@@ -13,6 +13,31 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.27.0] — 2026-12-19
+
+Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth),
+covering board releases 3.26.0 to 3.27.0. Only the `name:` and install line
+differ here, as before. Board compatibility unchanged: v3.0.0+ works; v3.27.0+
+adds the `lease_warning` event and the `scripts/agent-watch.mjs` watch helper.
+
+### Added
+
+- **Wake on Warning (mandatory).** Whenever the orchestrator holds a card across
+  any wait (the owner, CI, a delegated worker), it first starts the board's
+  `scripts/agent-watch.mjs` in a terminal that wakes it when the process exits
+  (for example AgentGrid `spawn_terminal` with `notifyOnExit`). The helper exits
+  with one line on `stall_warning`, `lease_warning`, `reclaimed` or a lost
+  stream; the agent logs or heartbeats at once (or re-claims), then restarts it.
+- Documents the `lease_warning` event (board v3.27.0+): sent once per lease
+  window at 80% of a held card's lease, re-armed only by a renewal.
+
+### Changed
+
+- Claim under the same agent id you log with: a log under another `X-Agent-Id`
+  counts as progress but does not renew the holder's lease.
+- A card that waits on the owner goes to `IN_REVIEW` or is closed, never left in
+  `IN_PROGRESS`.
+
 ## [3.25.1] — 2026-12-17
 
 Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth),
