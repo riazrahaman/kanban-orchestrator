@@ -13,6 +13,30 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.29.1] — 2026-12-19
+
+Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth)
+at board release 3.29.1 (`b3d280f`). Only the `name:` and install line differ here, as
+before. Board compatibility: v3.0.0+ works; v3.27.0+ adds `lease_warning` and
+`scripts/agent-watch.mjs`; v3.29.0+ adds the `wait` field and `agent-watch --keepalive`;
+v3.29.1+ enforces non-renewal of lapsed leases and adds optional `expected_claim_id` on
+`POST /tasks/:id/logs`.
+
+### Changed
+
+- **Lapsed leases cannot be renewed (boards v3.29.1+).** Once `claim_expires_at`
+  passes, nothing the former holder does revives the lease: a heartbeat or
+  re-claim returns `409 not_lease_holder`, and a `PATCH` or log is recorded
+  without renewal. Renew early and re-claim from `READY` after a reclaim. When
+  a lapsed card is not reaped (`READY_TO_SHIP` or `KANBAN_REAP_ENABLED=false`),
+  ask an operator to `POST /tasks/:id/assign` it back (the `409` `hint` indicates
+  which case applies).
+- **Optional `expected_claim_id` guard on `POST /tasks/:id/logs` (boards v3.29.1+).**
+  If present and different from the card's `claim_id`, the server rejects with
+  `409` (`reason: "claim_id_mismatch"`) and writes nothing (omitting it preserves
+  existing behaviour). `agent-watch --keepalive` sends `expected_claim_id` when
+  known and reconciles a mismatch without stopping a newer claim.
+
 ## [3.29.0] — 2026-12-19
 
 Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth)
