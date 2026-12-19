@@ -13,6 +13,12 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.29.2] - 2026-12-19
+
+### Changed
+
+- Version line only, matching agent-kanban-board v3.29.2 (a test-only board release: agent-watch reconnect stop regression tests). No rule changes.
+
 ## [3.29.1] — 2026-12-19
 
 Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth)
