@@ -13,6 +13,24 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.28.0] — 2026-12-19
+
+Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth)
+at board release 3.28.0. Only the `name:` and install line differ here, as
+before. Board compatibility unchanged: v3.0.0+ works; v3.27.0+ adds the
+`lease_warning` event and the `scripts/agent-watch.mjs` watch helper.
+
+### Changed
+
+- Version line only: `version: 3.28.0`, matching board v3.28.0. No protocol
+  change. The source also changed one version reference in Wake on Warning,
+  which now says servers from v3.28.0 emit `lease_warning`. The event first
+  shipped in board v3.27.0, so v3.27.0 boards already send it.
+- Board v3.28.0 is a UI-only release: strong red is kept for exceptions
+  (BLOCKED, stalled, errors), high priority gets its own burnt-ochre accent,
+  medium priority becomes a neutral chip, and BLOCKED/DONE get small stage icons.
+  No API, event or state-machine change.
+
 ## [3.27.0] — 2026-12-19
 
 Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth),
