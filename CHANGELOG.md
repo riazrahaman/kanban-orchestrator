@@ -13,6 +13,53 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.29.0] — 2026-12-19
+
+Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth)
+at board release 3.29.0. Only the `name:` and install line differ here, as
+before. This release changes a rule. Board compatibility: v3.0.0+ works;
+v3.27.0+ adds `lease_warning` and `scripts/agent-watch.mjs`; v3.29.0+ adds the
+`wait` field, `agent-watch --keepalive` and the watcher's reconnect.
+
+### Changed
+
+- **"Keep-alive before you yield (MANDATORY)" replaces "Wake on Warning
+  (MANDATORY)".** Never end a turn holding a `PLANNING` or `IN_PROGRESS` card
+  unless an independent process that itself writes to the board is running for
+  it: `agent-watch --keepalive --wait-reason "<what you wait for>" --max-wait
+  <minutes>`, or a background waiter that polls and logs as the holder. The old
+  rule relied on a host wake when `agent-watch` exited. That wake is now
+  best-effort (`notifyOnExit`, CI or PR notifications, plain `agent-watch`
+  exiting `10`/`11`/`12`/`13`): use it to act on a result, never as the only
+  thing keeping a card. Background: on 2026-12-19 two cards were reclaimed twice
+  as `progress_stalled` because the warning's only path to the agent was one
+  host wake, lost when the board redeployed.
+- **Declare bounded waits with the `wait` field** (boards v3.29.0+):
+  `POST /tasks/:id/logs` with `"wait":{"reason":"CI run 123","for_ms":3600000}`
+  moves `stall_deadline_at` out to `waiting_until`. Only the lease holder with a
+  live lease may declare one (otherwise `409 not_lease_holder`). Consecutive
+  waits share one `KANBAN_MAX_WAIT_MS` budget (default 2 h) from the first wait.
+  Past that budget a wait gets `409 wait_budget_exhausted` and is not written. A wait
+  never extends the lease, and the next plain log or PATCH ends it.
+- **`agent-watch --keepalive`**: before each held card's stall deadline, and on
+  any `stall_warning` / `lease_warning` (including one missed during a board
+  redeploy; the watcher now reconnects by itself), it posts the holder's own
+  `waiting: <reason>` log with a declared wait. After `--max-wait` (default
+  120 min), or once every held card has refused its wait, it stops writing and
+  exits `14` so a wedged agent is still reaped. A reclaim exits `12`, an expired
+  lease `11`.
+- **Stage rules for waits**: merged work waiting on gates, CI or a deploy goes
+  to `READY_TO_SHIP` (never reclaimed). Work waiting on the owner goes to
+  `IN_REVIEW` or is closed, never left in `IN_PROGRESS`. The Orchestrator's
+  "await Builder" step now says to start `--keepalive` or declare a wait before
+  yielding, and the Reclaim Alerts "do not poll" sentence no longer reads as
+  forbidding a keep-alive.
+
+### Fixed
+
+- **`lease_warning` version slip**: the skill said servers from v3.28.0 emit
+  `lease_warning`. It shipped in board v3.27.0, and the text now says so.
+
 ## [3.28.0] — 2026-12-19
 
 Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth)
