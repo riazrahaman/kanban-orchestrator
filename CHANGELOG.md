@@ -13,6 +13,12 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.29.3] - 2026-12-22
+
+### Changed
+
+- Version line only, matching agent-kanban-board v3.29.3 (a board UI release: board search also matches the project name). No rule changes.
+
 ## [3.29.2] - 2026-12-19
 
 ### Changed
