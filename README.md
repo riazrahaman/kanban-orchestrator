@@ -4,14 +4,14 @@
 
 **A strict, Kanban-first orchestrator skill that turns any coding agent into the admin of a delegated build.**
 
-The agent stops writing code itself. It owns the board, holds the lease on every card,
-dispatches builder / reviewer / tester workers, and moves a card forward only when
+The agent stops writing code itself. It runs the board, dispatches builder / reviewer / tester
+workers that each claim and move cards with their own credential, and moves a card forward only when
 there is evidence — command output, test results, commit hashes.
 
 [![Release](https://img.shields.io/github/v/release/riazrahaman/kanban-orchestrator?label=release)](https://github.com/riazrahaman/kanban-orchestrator/releases/latest)
 [![License](https://img.shields.io/github/license/riazrahaman/kanban-orchestrator?color=blue)](LICENSE)
-[![Skill](https://img.shields.io/badge/skill-v3.29.3-5b8ff6)](SKILL.md)
-[![Board](https://img.shields.io/badge/board-v3.22.0%2B-3fb950)](https://github.com/riazrahaman/agent-kanban-board)
+[![Skill](https://img.shields.io/badge/skill-v3.29.4-5b8ff6)](SKILL.md)
+[![Board](https://img.shields.io/badge/board-v3.29.1%2B-3fb950)](https://github.com/riazrahaman/agent-kanban-board)
 [![SkillPort](https://img.shields.io/badge/skillport-verified-7c3aed)](https://skills.syed-hasan.com/skills/riazrahaman/agentkanban)
 
 [How it works](#how-it-works-agentos-8-state-workflow) ·
@@ -42,13 +42,13 @@ agent identity holding its own role-bound credential.
 > header, every `?project=`, every role boundary — lives in [`SKILL.md`](SKILL.md); this
 > README is the human-facing overview.
 
-Version `v3.29.3` · MIT · Verified on [SkillPort](https://skills.syed-hasan.com/skills/riazrahaman/agentkanban)
+Version `v3.29.4` · MIT · Verified on [SkillPort](https://skills.syed-hasan.com/skills/riazrahaman/agentkanban)
 
 The board this skill drives is [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board), a local-first Kanban server for agent swarms. It is the single source of truth: stage transitions are role-gated and validated server-side.
 
 ## How it works (AgentOS 8-State Workflow)
 
-Eight states, role-gated, version-checked. The orchestrator claims a card, dispatches the worker that owns the current stage, and refuses to advance a stage on nothing but a claim.
+Eight states, role-gated, version-checked. The orchestrator dispatches the worker that owns the current stage; that worker claims or moves the card with its own credential. The orchestrator refuses to advance a stage on nothing but a claim.
 
 ```
 BACKLOG ──► READY ──► PLANNING ──► IN_PROGRESS ──► IN_REVIEW ──► VALIDATION ──► READY_TO_SHIP ──► DONE
@@ -59,10 +59,10 @@ BACKLOG ──► READY ──► PLANNING ──► IN_PROGRESS ──► IN_RE
                                                ↓
 [Orchestrator / admin] ── POST /tasks ──→ [BACKLOG card]
         │                                      │
-        │  PATCH {status: "READY"}             ↓
+        │  PATCH {status: "READY"} (planner)   ↓
         ├────────────────────────────────→ [READY]
         │                                      │
-        │  POST /claim (owner + lease)         ↓
+        │  POST /claim (builder: owner+lease)  ↓
         ├────────────────────────────────→ [IN_PROGRESS] ←───────┐
         │    dispatch BUILDER                  │                 │ blocking findings
         │                                      ↓                 │
@@ -95,7 +95,7 @@ It is not a code generator and it does not replace your CI. It is a protocol tha
 |---|---|
 | **No self-approval** | Roles are bound to credentials (`KANBAN_PROJECT_TOKENS`), not self-declared headers. A builder credential cannot move a card to `VALIDATION`. |
 | **No lost work** | Every card carries a lease. Heartbeats refresh it; an expired lease returns the card to `READY` with the owner cleared, so it never rots in an active stage. |
-| **No silent overwrites** | Every write carries `expected_version`; a stale write gets `409 Version mismatch` instead of clobbering a concurrent write. |
+| **No silent overwrites** | Every PATCH the skill sends carries `expected_version`; a stale one gets `409 Version mismatch` instead of overwriting a newer write. |
 | **No stage skipping** | The 8-state graph is validated server-side. Illegal moves are rejected, and each role may only perform the transitions it owns. |
 | **No evidence-free progress** | The orchestrator requires command output, test results or a commit hash before advancing a card. |
 | **One agent per stage** | Each stage is dispatched to a distinct `x-agent-id` with its own role-bound credential. The board's opt-in `role_crossing` signal surfaces any agent that crosses roles. |
@@ -103,12 +103,12 @@ It is not a code generator and it does not replace your CI. It is a protocol tha
 ## Requirements
 
 - An agent runtime that loads `SKILL.md` skills. Primary target: [opencode](https://opencode.ai).
-- A running agent-kanban-board v3.0.0 or later (v3.22.0+ recommended for harness attribution, stage-scoped stall windows, lease custody that follows the stage, Telegram bug reports and master-password read locking; v3.9.5+ for deploy-drift visibility, Ollama/OpenRouter Ask-the-Board, graceful shutdown SSE draining, per-token project isolation, and strict header ByteString enforcement); v3 also accepts legacy v2 statuses. No board yet? The skill can deploy one locally (Node.js + npm).
+- A running agent-kanban-board v3.0.0 or later. v3.29.1+ is recommended: the declared waits the skill relies on need v3.29.0, and `expected_claim_id` needs v3.29.1. v3 also accepts legacy v2 statuses. No board yet? The skill can deploy one locally (Node.js + npm).
 - `git` and the GitHub CLI (`gh`) for the issue, branch, merge and tag steps.
 
 ## Install
 
-opencode requires the skill folder to be named `kanban-orchestrator`, matching the `name:` field in `SKILL.md`.
+opencode requires the skill folder name to match the `name:` field in the `SKILL.md` you install. The published copy (SkillPort and the `kanban-orchestrator` repository) uses `kanban-orchestrator`; the copy in the agent-kanban-board repository, `skills/kanban/`, uses `kanban`.
 
 **From SkillPort** (scanned, human-reviewed, checksum-verified, pinned in `skillport.lock`):
 
@@ -116,7 +116,7 @@ opencode requires the skill folder to be named `kanban-orchestrator`, matching t
 npx @skillporthq/cli@latest add riazrahaman/agentkanban
 ```
 
-If the CLI places it somewhere other than your opencode skill path (for example `./skills/agentkanban/`), move and rename it to one of the paths below.
+If the CLI places it somewhere other than your opencode skill path (for example `./skills/agentkanban/`), move it to one of the paths below, with the folder named `kanban-orchestrator`.
 
 **From GitHub:**
 
@@ -137,12 +137,14 @@ Three fields are mandatory: `kanban_url`, `kanban_token`, `project_name`. The sk
 
 ```json
 {
-  "kanban_url": "http://localhost:4000",
+  "kanban_url": "http://localhost:4000/api",
   "kanban_token": "<your-board-token>",
   "project_name": "my-project",
   "admin_token": "<optional-admin-token>"
 }
 ```
+
+**Include `/api` in `kanban_url`.** The skill appends paths such as `/tasks` and `/projects` to it, and every board route lives under `/api`. Without it, `GET /projects` returns the board's HTML page with a `200`: the call looks successful but carries no data. Paths this README writes as `/api/...` are shown in full, so do not add `/api` twice.
 
 `.opencode/` holds tokens. Add it to `.gitignore` before writing the file, and never stage it.
 
@@ -174,8 +176,25 @@ cd agent-kanban-board
 npm --prefix server install
 npm --prefix client install
 npm run build
+export KANBAN_AUTH_TOKEN="$(openssl rand -hex 24)"   # writes return 503 until a token is set
 node server/server.js   # or npm start (signal-safe directly to node since v3.5.1; serves on http://localhost:4000)
 ```
+
+Then set `kanban_url` to `http://localhost:4000/api` and `kanban_token` to the same token. The server does not load `.env` files, so export its variables in the shell that starts it.
+
+**Check the token before you delegate.** `GET /projects` can answer `200` without a valid token, so test with a write:
+
+```bash
+curl -s -w '\n%{http_code}\n' -X POST "$KANBAN_URL/tasks" \
+  -H "x-api-token: $KANBAN_TOKEN" \
+  -H "x-agent-id: orchestrator" \
+  -H "x-agent-role: planner" \
+  -H "x-agent-harness: claude" \
+  -H "content-type: application/json" \
+  -d "{\"id\":\"smoke-$(date +%s)\",\"project\":\"$KANBAN_PROJECT\",\"title\":\"smoke test\",\"status\":\"BACKLOG\",\"round\":1}"
+```
+
+A `201` with the card means the URL and token work. With a project-scoped token it also confirms the project; a shared token is not checked against a project, and the first create brings a new project into existence, so check the spelling of `$KANBAN_PROJECT` yourself. The smoke card stays in `BACKLOG` until someone deletes it, which needs an admin credential.
 
 ## The lifecycle
 
@@ -187,14 +206,14 @@ node server/server.js   # or npm start (signal-safe directly to node since v3.5.
 - Record the task `id` and initial `version`.
 
 **Stage B: Build → Review → Test**
-- **IN_PROGRESS:** claim the card from `READY` (`POST /tasks/:id/claim`), start heartbeats, dispatch the builder. Workers PATCH status and append logs; they never claim.
+- **IN_PROGRESS:** dispatch the builder. The builder claims the card from `READY` (`POST /tasks/:id/claim`) with its own credential, keeps the lease alive and appends logs. The orchestrator never claims on its behalf.
 - **IN_REVIEW:** PATCH to `IN_REVIEW` (no re-claim), dispatch the reviewer with the diff or commit range. Blocking findings are logged and the card goes back to `IN_PROGRESS`.
 - **VALIDATION:** PATCH to `VALIDATION`, dispatch the tester/validator. A fail resets the card to `IN_PROGRESS` and the cycle restarts.
 - **READY_TO_SHIP:** PATCH to `READY_TO_SHIP` once tests pass.
 
 **Stage C: Closure** (from `READY_TO_SHIP`)
 - Update README / docs / CHANGELOG and bump versions in lockstep.
-- `git merge --no-ff`, `git tag -a v<version>`, push with tags.
+- `git merge --no-ff`, `git tag -a v<version>`, push with tags, publish a GitHub Release for the tag.
 - PATCH to `DONE` (role: `releaser` or `admin`) with completion metadata, close the issue with `gh issue close`.
 - Verify the live deployment, then report commit hash, test output and status.
 
@@ -209,8 +228,10 @@ A Build → Review → Test cycle that repeats **3 times** halts and reports blo
 - **One project per request (v3.16.0+):** send the same project in every channel you use (`?project=`, `X-Kanban-Project`, body `project`, composite `project:id`); channels that disagree are rejected with `400`.
 - **Headers on every request:** `x-agent-id`, `x-agent-role`, `x-api-token`, `x-agent-harness`. On a role-bound credential the server derives the role from the credential; a conflicting `x-agent-role` is ignored and audited (`role_binding_mismatch`). The header remains the role source only for legacy unbound tokens.
 - **Claim to own, PATCH to move.** Enter active stages by claiming from `READY`. A status-only PATCH into an active stage without claim produces an ownerless card, which the reaper resets to `READY`.
-- **Optimistic locking:** every PATCH sends the fresh current `expected_version` (re-read before each PATCH; intermediate claims, logs, and heartbeats increment card version). Distinguish `409 Version mismatch` (retry with fresh version) from `409 Invalid state transition` (reaper reset after lease loss; re-claim). Stale writes get `409`.
+- **Optimistic locking:** every PATCH sends the fresh current `expected_version` (re-read before each PATCH; claims, logs, comments and PATCHes increment the card's version; heartbeats do not). Distinguish `409 Version mismatch` (retry with fresh version) from `409 Invalid state transition` (reaper reset after lease loss; re-claim). Stale writes get `409`.
 - **Leases & Progress:** default claim TTL is 10 min (`KANBAN_CLAIM_TTL_MS` = 600,000). Heartbeat at least every 2 minutes while holding a card; logs from the holder also extend the lease. Progress stall timeout (`KANBAN_PROGRESS_STALL_MS`, default 30 min) reaps abandoned claims in `IN_PROGRESS`/`PLANNING`; review-stage cards get their own window (`KANBAN_STAGE_STALL_MS`) in `IN_REVIEW`/`VALIDATION`. A claim can request its own window with `{"lease_ms": <ms>}`, clamped between 60,000 and 7,200,000.
+- **An expired lease is never renewed (v3.29.1+):** once `claim_expires_at` has passed, a heartbeat or re-claim gets `409 not_lease_holder`, and a PATCH or log is recorded without renewing anything. Follow the `hint` in the 409: normally wait for the card to return to `READY` and claim it again; an operator has to `POST /tasks/:id/assign` a card that is never reaped (`READY_TO_SHIP`, or `KANBAN_REAP_ENABLED=false`).
+- **`expected_claim_id` (v3.29.1+):** optional on `POST /tasks/:id/logs`. Send the `claim_id` you were given; if the card now has a different claim, the log is refused with `409 claim_id_mismatch` and nothing is written.
 - **Lease custody follows the stage (v3.21.0):** `assigned_agent` is whoever holds the lease, and a legal transition by a functional-role credential moves it — the expected worker for the target stage inherits `assigned_agent` plus a fresh `claim_expires_at`. Rejection/demotion edges (e.g. `VALIDATION → IN_PROGRESS`) release ownership back to the claimable pool; privileged repair PATCHes do not move the lease, except that any move into `READY` always clears the owner and lease (board v3.24.0+). `DONE` keeps its owner for attribution.
 - **Progress clock (skill v3.25.0+):** a heartbeat renews the lease but is not progress. A card in `IN_PROGRESS`/`PLANNING` with no claim, `PATCH` or log for 30 minutes (default) returns to `READY` even on a live lease, so the holder logs at least every 10 minutes while working or waiting. Boards v3.25.0+ return `stall_deadline_at` and `stall_window_ms`, and send one `stall_warning` at 80% of the window.
 - **Board re-check (skill v3.25.0+):** re-read the board at the start of every turn and after every wait, and never report a card as in progress without having read it that turn.
@@ -218,7 +239,7 @@ A Build → Review → Test cycle that repeats **3 times** halts and reports blo
 - **Evidence or it didn't happen:** no stage transition without command output, test results or a commit hash.
 - **Always send your token on reads (v3.18.0+):** a board started with `KANBAN_MASTER_PASSWORD` returns summary-shaped cards (`details_locked: true`, empty description/logs/comments) to unauthenticated reads. A valid token still gets full cards; `details_locked` means your read lacked a valid credential — fix the token, don't treat the empties as real.
 - **Rate limiting & proxies (v3.2.1+):** the board rate-limits invalid authentication attempts (default 60/min) per client IP using Express's `req.ip`. Reverse proxy setups should configure `KANBAN_TRUST_PROXY` to ensure accurate client IP isolation. If `429 Too Many Requests` is encountered, respect the `Retry-After` header before retrying.
-- **Payload standards (v3.2.1+):** the server strictly translates body errors: unsupported `Content-Encoding` yields `415`, while malformed or oversized payloads return `400`. Always send standard uncompressed `application/json` payloads under 100KB.
+- **Payload standards (v3.2.1+):** the server strictly translates body errors: unsupported `Content-Encoding` yields `415`, an oversized body yields `413` (`payload_too_large`), and malformed JSON yields `400` (`invalid_json`). Always send standard uncompressed `application/json` payloads under 100KB.
 - **HTTP Header ASCII ByteString Requirement (v3.6.3+):** All HTTP header keys and values must be standard ASCII ByteStrings (`U+0000` to `U+00FF`). Non-ASCII characters (e.g. em dashes `—` or unicode quotes) cause Node.js HTTP clients to throw `TypeError` before sending requests.
 - **Graceful shutdown & SSE draining (v3.5.1+):** When stopping or testing the server, run `node server/server.js` or root `npm start` so POSIX `SIGTERM`/`SIGINT` cleanly drains all active SSE event streams (`drainSseStreams()`) before closing listening sockets.
 
@@ -236,9 +257,16 @@ Without `?project=`, task calls silently resolve against the `default` project.
 - **`404` on `GET /tasks/:id`** → same cause, missing `?project=`.
 - **`GET /projects` returns `[]` or `401`** → missing or unauthorized `x-api-token` on v3.3.0+ boards. Provide the configured project token in `x-api-token` or `Authorization: Bearer`.
 - **`409 Invalid state transition from READY to <X>`** → the lease expired (or progress stalled) and the reaper reset the card to `READY`. Re-claim it from `READY` and re-walk the stages. Check `git status` / `git log` on the task branch first: uncommitted work may still be on disk, but it was never committed.
+- **`409` with `reason: "not_lease_holder"`** → you are not the holder, or your lease has expired. Follow the `hint` if there is one.
+- **`409` with `reason: "wait_budget_exhausted"`** → consecutive waits used up `KANBAN_MAX_WAIT_MS`. Make real progress, move the card to the right stage, or let it go.
+- **`400 id and title are required`, `400 Invalid status: undefined` or `400 round must be a positive integer` on create** → the server generates none of these. Send `id`, `title`, `"status": "BACKLOG"` and `"round": 1`.
+- **`400 Invalid task id`** → ids may only contain letters, digits, `_` and `-`. A `/` copied from a branch name is the usual cause.
+- **`409 Task <project>/<id> already exists`** → resume that card if it is the same work; otherwise pick a new id.
+- **`GET /projects` returns HTML** → `kanban_url` is missing `/api`.
+- **`503 Mutating API is unavailable until an auth token is configured`** → the server was started without a token. Set `KANBAN_AUTH_TOKEN` and restart it.
 - **`409` on PATCH with a version mismatch** → someone else wrote first. Re-read the card and retry with the current `version`.
 - **`415 Unsupported Media Type` (`unsupported_encoding`)** → request used an unrecognized `Content-Encoding` header. Send uncompressed UTF-8 JSON.
-- **`429 Too Many Requests` (`authentication rate limit exceeded`)** → too many failed token attempts from this IP. Wait for `Retry-After`, verify token credentials, and check `KANBAN_TRUST_PROXY` if behind a reverse proxy.
+- **`429 Too Many Requests` (`Too many failed authentication attempts`)** → too many failed token attempts from this IP. Wait for `Retry-After`, verify token credentials, and check `KANBAN_TRUST_PROXY` if behind a reverse proxy.
 - **`400 Invalid X-Agent-Harness header`** → the harness name is not on the board's allowlist. Use one of the values in the error (`claude`, `codex`, `agy`, `hermes`, `devin`, `pi`, `opencode` by default; Antigravity is `agy`). Nothing was written; retry with a valid value.
 - **`TypeError: Cannot convert argument to a ByteString...`** → An HTTP header value (e.g. `X-Agent-Id`, `X-Title`) contains non-ASCII characters (like an em dash `—`). Use standard ASCII.
 - **Ask-the-Board returns 401 invalid_pass or 502/503** → Check `KANBAN_ASK_PASSWORD`, upstream OpenRouter balance/model or local Ollama daemon status (`ollama serve`). Ask is a human-facing read-only assistant; agents do not use it for task execution.
@@ -270,6 +298,7 @@ Optional filters: `KANBAN_NOTIFY_PROJECTS`, `KANBAN_NOTIFY_EVENTS`, `KANBAN_BOAR
 
 ## What this skill touches
 
+- **Git and GitHub:** creates `feat/*` / `fix/*` branches and opens and closes issues. At closure it **merges into `main`, tags, pushes `main` and tags to `origin`, and publishes a GitHub Release**. If you want to do that yourself, tell your agent to stop before closure.
 - **Network:** your configured `kanban_url`, GitHub (via `git` / `gh`, including the board clone for local deploy), and your deployment's status / health check.
 - **Files:** your repo's working tree and branches, plus `.opencode/config.json` if you store config there.
 - **One agent per role (MANDATORY, v3.9.0+):** dispatch each stage to a distinct `x-agent-id` **and** its own role-bound credential — never swap one agent's credential across stages to cover a card yourself. The board's opt-in `role_crossing` audit signal (`KANBAN_ROLE_CROSSING_AUDIT`, off by default) reports one agent id presenting several bound roles; it never rejects, but the correct posture is to never trigger it.

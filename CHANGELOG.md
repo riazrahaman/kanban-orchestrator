@@ -13,6 +13,49 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.29.4] - 2026-12-22
+
+Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth)
+at board release 3.29.4. Only the `name:` and install line differ here, as
+before. This is a documentation correction: the text now matches what the board
+already does. Board compatibility: v3.0.0+ works; v3.29.1+ is recommended.
+
+### Fixed
+
+- **`kanban_url` must end in `/api`** (e.g. `http://localhost:4000/api`). The
+  README example lacked it. Without it, `GET /projects` returns the board's HTML
+  page with a `200`, which looks like success but carries no data.
+- **A heartbeat does not change the card's `version`.** It renews the lease only.
+  Claims, logs, comments, linked issues and `PATCH`es do increment it.
+- **An oversized body is `413` (`payload_too_large`), not `400`.** Malformed JSON,
+  a wrong content length or an aborted upload is `400`.
+- **README: workers claim their own cards.** The builder claims from `READY` with
+  its own credential; the README said the orchestrator claims and workers never do.
+- **README: folder name.** The skill folder must match the `name:` of the copy you
+  install: `kanban-orchestrator` for this repository and SkillPort, `kanban` for
+  the copy in the board repository.
+- **README: the `429` message** is `Too many failed authentication attempts`.
+
+### Changed
+
+- **Recommended board version is v3.29.1+** (`SKILL.md` said v3.7.1+, the README
+  v3.22.0+): declared waits need v3.29.0 and `expected_claim_id` needs v3.29.1.
+- **The `409` guide covers more cases**: the `reason` values (`not_lease_holder`,
+  `not_claimed`, `claim_id_mismatch`, `wait_budget_exhausted` and the claim
+  refusals) and "already claimed by".
+- **Local deploy**: export `KANBAN_AUTH_TOKEN` before starting the server; writes
+  return `503` until an auth mechanism is configured.
+
+### Added
+
+- **README: a write smoke test** sent with `x-agent-role: planner`, and what its
+  `201` proves: the URL and token work, but only a project-scoped token also
+  confirms the project.
+- **README: lease rules from v3.29.1.** A lease past `claim_expires_at` is never
+  renewed, and `POST /tasks/:id/logs` accepts an optional `expected_claim_id`.
+- **README**: more troubleshooting entries, and a note that closure merges into
+  `main`, pushes, tags and publishes a GitHub Release.
+
 ## [3.29.3] - 2026-12-22
 
 ### Changed
