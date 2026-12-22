@@ -10,7 +10,7 @@ there is evidence — command output, test results, commit hashes.
 
 [![Release](https://img.shields.io/github/v/release/riazrahaman/kanban-orchestrator?label=release)](https://github.com/riazrahaman/kanban-orchestrator/releases/latest)
 [![License](https://img.shields.io/github/license/riazrahaman/kanban-orchestrator?color=blue)](LICENSE)
-[![Skill](https://img.shields.io/badge/skill-v3.29.4-5b8ff6)](SKILL.md)
+[![Skill](https://img.shields.io/badge/skill-v3.29.6-5b8ff6)](SKILL.md)
 [![Board](https://img.shields.io/badge/board-v3.29.1%2B-3fb950)](https://github.com/riazrahaman/agent-kanban-board)
 [![SkillPort](https://img.shields.io/badge/skillport-verified-7c3aed)](https://skills.syed-hasan.com/skills/riazrahaman/agentkanban)
 
@@ -42,7 +42,7 @@ agent identity holding its own role-bound credential.
 > header, every `?project=`, every role boundary — lives in [`SKILL.md`](SKILL.md); this
 > README is the human-facing overview.
 
-Version `v3.29.4` · MIT · Verified on [SkillPort](https://skills.syed-hasan.com/skills/riazrahaman/agentkanban)
+Version `v3.29.6` · MIT · Verified on [SkillPort](https://skills.syed-hasan.com/skills/riazrahaman/agentkanban)
 
 The board this skill drives is [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board), a local-first Kanban server for agent swarms. It is the single source of truth: stage transitions are role-gated and validated server-side.
 
@@ -229,8 +229,8 @@ A Build → Review → Test cycle that repeats **3 times** halts and reports blo
 - **Headers on every request:** `x-agent-id`, `x-agent-role`, `x-api-token`, `x-agent-harness`. On a role-bound credential the server derives the role from the credential; a conflicting `x-agent-role` is ignored and audited (`role_binding_mismatch`). The header remains the role source only for legacy unbound tokens.
 - **Claim to own, PATCH to move.** Enter active stages by claiming from `READY`. A status-only PATCH into an active stage without claim produces an ownerless card, which the reaper resets to `READY`.
 - **Optimistic locking:** every PATCH sends the fresh current `expected_version` (re-read before each PATCH; claims, logs, comments and PATCHes increment the card's version; heartbeats do not). Distinguish `409 Version mismatch` (retry with fresh version) from `409 Invalid state transition` (reaper reset after lease loss; re-claim). Stale writes get `409`.
-- **Leases & Progress:** default claim TTL is 10 min (`KANBAN_CLAIM_TTL_MS` = 600,000). Heartbeat at least every 2 minutes while holding a card; logs from the holder also extend the lease. Progress stall timeout (`KANBAN_PROGRESS_STALL_MS`, default 30 min) reaps abandoned claims in `IN_PROGRESS`/`PLANNING`; review-stage cards get their own window (`KANBAN_STAGE_STALL_MS`) in `IN_REVIEW`/`VALIDATION`. A claim can request its own window with `{"lease_ms": <ms>}`, clamped between 60,000 and 7,200,000.
-- **An expired lease is never renewed (v3.29.1+):** once `claim_expires_at` has passed, a heartbeat or re-claim gets `409 not_lease_holder`, and a PATCH or log is recorded without renewing anything. Follow the `hint` in the 409: normally wait for the card to return to `READY` and claim it again; an operator has to `POST /tasks/:id/assign` a card that is never reaped (`READY_TO_SHIP`, or `KANBAN_REAP_ENABLED=false`).
+- **Leases & Progress:** default claim TTL is 10 min (`KANBAN_CLAIM_TTL_MS` = 600,000). Heartbeat at least every 2 minutes while holding a card; logs from the holder also extend the lease while it is live. Progress stall timeout (`KANBAN_PROGRESS_STALL_MS`, default 30 min) reaps abandoned claims in `IN_PROGRESS`/`PLANNING`; review-stage cards get their own window (`KANBAN_STAGE_STALL_MS`) in `IN_REVIEW`/`VALIDATION`. A claim can request its own window with `{"lease_ms": <ms>}`, clamped between 60,000 and 7,200,000.
+- **An expired lease in an active stage cannot be renewed (v3.29.1+):** once `claim_expires_at` has passed, a heartbeat or re-claim gets `409 not_lease_holder`, and a PATCH or log is recorded without renewing anything. Follow the `hint` in the 409: normally wait for the card to return to `READY` and claim it again; an operator has to `POST /tasks/:id/assign` a card that is never reaped (`READY_TO_SHIP`, or `KANBAN_REAP_ENABLED=false`). On a `BLOCKED` card a heartbeat or a PATCH by the holder still renews an expired lease, and a PATCH to an active stage re-arms it; a log does not.
 - **`expected_claim_id` (v3.29.1+):** optional on `POST /tasks/:id/logs`. Send the `claim_id` you were given; if the card now has a different claim, the log is refused with `409 claim_id_mismatch` and nothing is written.
 - **Lease custody follows the stage (v3.21.0):** `assigned_agent` is whoever holds the lease, and a legal transition by a functional-role credential moves it — the expected worker for the target stage inherits `assigned_agent` plus a fresh `claim_expires_at`. Rejection/demotion edges (e.g. `VALIDATION → IN_PROGRESS`) release ownership back to the claimable pool; privileged repair PATCHes do not move the lease, except that any move into `READY` always clears the owner and lease (board v3.24.0+). `DONE` keeps its owner for attribution.
 - **Progress clock (skill v3.25.0+):** a heartbeat renews the lease but is not progress. A card in `IN_PROGRESS`/`PLANNING` with no claim, `PATCH` or log for 30 minutes (default) returns to `READY` even on a live lease, so the holder logs at least every 10 minutes while working or waiting. Boards v3.25.0+ return `stall_deadline_at` and `stall_window_ms`, and send one `stall_warning` at 80% of the window.

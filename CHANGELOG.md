@@ -13,6 +13,26 @@ Release tags are available on [GitHub Releases](https://github.com/riazrahaman/k
 > [agent-kanban-board](https://github.com/riazrahaman/agent-kanban-board) versions;
 > board compatibility is listed in each entry.
 
+## [3.29.6] - 2026-12-22
+
+Syncs `SKILL.md` and matching `README.md` clarifications from
+`agent-kanban-board` `skills/kanban/` at board release `v3.29.6`. Only the
+`name:` and install line differ here, as before. Documentation clarifications
+only; no API or workflow changes. Board compatibility: v3.0.0+ works; v3.29.1+
+is recommended.
+
+### Fixed
+
+- **Lapsed-lease rule stated exactly (from board v3.29.5):** an expired lease
+  cannot be renewed in an **active stage**; on a `BLOCKED` card, a single-card
+  heartbeat or holder `PATCH` still renews an expired lease, and a `PATCH` to an
+  active stage re-arms it (a log, declared wait, or bulk heartbeat does not).
+- **`KANBAN_AUTH_RATE_LIMIT_PER_MIN=0` clarified (from board v3.29.5):** disables
+  the board's failed-auth limiter only; master-password unlock and Ask-the-Board
+  keep their own limit of 10.
+- **Version bumped** from `3.29.4` to `3.29.6` to match `agent-kanban-board`
+  `v3.29.6`.
+
 ## [3.29.4] - 2026-12-22
 
 Syncs `SKILL.md` from the board repository's `skills/kanban/` (source of truth)
